@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emberfall Duels — a tiny card duel</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:Georgia,'Times New Roman',serif;background:#14101f;color:#f3e9d2;overflow-x:hidden;min-height:100vh;
+background:radial-gradient(1000px 500px at 50% -10%,#4a2a6b 0,transparent 60%),radial-gradient(800px 400px at 90% 110%,#6b2a2a 0,transparent 55%),linear-gradient(180deg,#1b1430,#14101f)}
+#app{max-width:1180px;margin:0 auto;padding:14px 18px 20px}
+header{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 10px}
+.logo{font-size:26px;letter-spacing:2px;font-weight:bold}.logo b{color:#ffb347}.logo span{font-size:12px;letter-spacing:3px;color:#b9a8d9;display:block}
+.pill{background:#2a2144;border:1px solid #574a80;border-radius:999px;padding:6px 14px;font-size:14px}
+button{font-family:inherit;cursor:pointer}
+#board{background:linear-gradient(180deg,#2e2350,#241a3e 55%,#1d1533);border:2px solid #574a80;border-radius:22px;padding:16px 20px 14px;box-shadow:0 24px 60px #0009,inset 0 1px 0 #ffffff22;position:relative}
+.fighter{display:flex;gap:18px;align-items:center}
+.avatar{width:104px;height:104px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:54px;border:3px solid #ffb347;background:radial-gradient(circle at 35% 30%,#5b3a8a,#2a1a4a);box-shadow:0 0 0 6px #00000033,0 10px 24px #0008}
+.enemy .avatar{border-color:#ff6b6b;background:radial-gradient(circle at 35% 30%,#8a3a3a,#4a1a2a)}
+.meta{flex:1}.name{font-size:22px;font-weight:bold;display:flex;gap:10px;align-items:center}
+.tag{font-size:11px;letter-spacing:2px;background:#00000055;border:1px solid #ffffff33;padding:2px 8px;border-radius:999px;color:#ffd9a0}
+.hpbar{height:22px;background:#120d22;border:1px solid #574a80;border-radius:999px;overflow:hidden;margin:8px 0 6px;position:relative}
+.hpfill{height:100%;background:linear-gradient(90deg,#e64545,#ffb347);transition:width .6s cubic-bezier(.2,.9,.3,1)}
+.hpnum{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:bold;text-shadow:0 1px 3px #000}
+.stats{display:flex;gap:8px;flex-wrap:wrap;font-size:14px}.stat{background:#171130;border:1px solid #463a6e;border-radius:10px;padding:4px 10px}
+#mid{display:flex;align-items:center;gap:16px;margin:12px 0}
+#log{flex:1;height:74px;overflow:hidden;background:#120d22cc;border:1px solid #463a6e;border-radius:14px;padding:9px 14px;font-size:15px;line-height:1.45}
+#log div{opacity:.55}#log div:last-child{opacity:1;color:#ffe2b0}
+#endTurn{background:linear-gradient(180deg,#ffb347,#e67e22);border:0;color:#2a1503;font-size:19px;font-weight:bold;padding:16px 26px;border-radius:16px;box-shadow:0 8px 20px #0007;transition:transform .15s}
+#endTurn:hover{transform:translateY(-2px)}#endTurn:disabled{filter:grayscale(.8);opacity:.5;cursor:default;transform:none}
+#hand{display:flex;justify-content:center;gap:12px;min-height:212px;padding-top:8px;perspective:900px}
+.card{width:150px;height:208px;border-radius:16px;padding:10px;position:relative;cursor:pointer;flex:none;color:#241633;
+background:linear-gradient(165deg,#fff6df,#f3ddae 60%,#e8c98a);border:2px solid #a97c3f;box-shadow:0 14px 28px #000a;
+transition:transform .18s,box-shadow .18s;animation:deal .45s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes deal{from{transform:translateY(46px) rotate(4deg);opacity:0}}
+.card:hover{transform:translateY(-18px) rotate(-1deg) scale(1.05);box-shadow:0 26px 40px #000c;z-index:3}
+.card.cant{filter:grayscale(.75) brightness(.72);cursor:not-allowed}.card.cant:hover{transform:none}
+.card.atk{background:linear-gradient(165deg,#ffe3d3,#f5b98a 60%,#e88a5a);border-color:#b3542e}
+.card.def{background:linear-gradient(165deg,#dceeff,#a8c8f0 60%,#7aa8e0);border-color:#3f6ea9}
+.card.mag{background:linear-gradient(165deg,#eadcff,#c4a8f0 60%,#9a7ae0);border-color:#6e3fa9}
+.cost{position:absolute;top:-10px;left:-10px;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7dd3fc,#2563eb);color:#fff;font-weight:bold;font-size:19px;display:grid;place-items:center;border:2px solid #dbeafe;box-shadow:0 4px 10px #0007}
+.cname{font-weight:bold;font-size:16.5px;text-align:center;margin:2px 0 4px}
+.art{height:74px;border-radius:11px;display:grid;place-items:center;font-size:46px;background:radial-gradient(circle at 50% 35%,#ffffff88,transparent 70%),linear-gradient(160deg,#3a2a5e,#1d1533);border:1px solid #00000033}
+.ctext{font-size:13.5px;line-height:1.35;text-align:center;margin-top:7px}
+.ctype{position:absolute;bottom:7px;left:0;right:0;text-align:center;font-size:10.5px;letter-spacing:2.5px;color:#6b5320}
+.key{position:absolute;top:6px;right:9px;font-size:11px;background:#00000022;border-radius:5px;padding:1px 6px}
+footer{display:flex;justify-content:space-between;color:#b9a8d9;font-size:13.5px;padding:10px 4px 0}
+.shake{animation:shake .45s}@keyframes shake{20%{transform:translateX(-9px)}45%{transform:translateX(8px)}70%{transform:translateX(-5px)}}
+.float{position:absolute;font-size:34px;font-weight:bold;color:#ffdf6b;text-shadow:0 2px 8px #000;animation:float 1.1s forwards;pointer-events:none;z-index:9}
+@keyframes float{to{transform:translateY(-64px);opacity:0}}
+.overlay{position:fixed;inset:0;background:#0d0a1acc;display:grid;place-items:center;z-index:20;backdrop-filter:blur(3px)}
+.panel{text-align:center;max-width:640px;padding:44px 52px;background:linear-gradient(180deg,#2e2350,#1d1533);border:2px solid #ffb347;border-radius:26px;box-shadow:0 30px 80px #000}
+.panel h1{font-size:52px;letter-spacing:2px}.panel h1 b{color:#ffb347}
+.panel p{margin:16px 0;line-height:1.6;color:#e8dcff;font-size:16.5px}
+.big{background:linear-gradient(180deg,#ffb347,#e67e22);border:0;color:#2a1503;font-size:21px;font-weight:bold;padding:15px 42px;border-radius:16px;margin:6px}
+.ghost{background:transparent;border:1.5px solid #8a7ab8;color:#e8dcff;font-size:16px;padding:13px 26px;border-radius:16px;margin:6px}
+.hidden{display:none!important}
+@media(max-width:760px){.card{width:118px;height:178px}.avatar{width:72px;height:72px;font-size:38px}.panel h1{font-size:36px}}
+</style></head><body>
+<div id="app">
+<header><div class="logo">EMBER<b>FALL</b> DUELS<span>A TINY CARD DUEL · 原创卡牌对决</span></div>
+<div class="pill" id="turnPill">Turn 1</div></header>
+<div id="board">
+ <div class="fighter enemy" id="enemyBox"><div class="avatar">👹</div><div class="meta">
+  <div class="name">Ashgore, the Cinder Ogre <span class="tag">ENEMY</span></div>
+  <div class="hpbar"><div class="hpfill" id="ehpFill"></div><div class="hpnum" id="ehpNum"></div></div>
+  <div class="stats" id="eStats"></div></div></div>
+ <div id="mid"><div id="log"></div><button id="endTurn">End Turn ⏎</button></div>
+ <div class="fighter" id="playerBox"><div class="avatar">🧙</div><div class="meta">
+  <div class="name">You, Ember Adept <span class="tag">PLAYER</span></div>
+  <div class="hpbar"><div class="hpfill" id="phpFill"></div><div class="hpnum" id="phpNum"></div></div>
+  <div class="stats" id="pStats"></div></div></div>
+ <div id="hand"></div>
+</div>
+<footer><span>Click a card to play it · Keys 1–7 play · Space ends turn</span><span id="deckInfo"></span></footer>
+</div>
+
+<div class="overlay" id="titleScr"><div class="panel">
+<div style="font-size:64px">🃏🔥</div><h1>EMBER<b>FALL</b></h1>
+<p>Outwit <b>Ashgore the Cinder Ogre</b> in a 5-minute card duel.<br>
+Spend energy wisely: strike, shield, poison, draw — every hand is a decision.<br>
+<span style="color:#b9a8d9">打败灰烬食人魔：攻击、护盾、毒、抽牌，每一手都要抉择。</span></p>
+<button class="big" onclick="startGame(1)">⚔️ Duel — Normal</button>
+<button class="ghost" onclick="startGame(1.35)">💀 Hard</button>
+<p style="font-size:13px;color:#9a8ac0">You 30 HP · Ashgore 45 HP · Energy grows +1 every two turns · Poison ticks through shields</p>
+</div></div>
+
+<div class="overlay hidden" id="endScr"><div class="panel">
+<div style="font-size:64px" id="endEmoji">🏆</div><h1 id="endTitle">Victory!</h1>
+<p id="endText"></p><button class="big" onclick="startGame(diff)">↻ Duel Again</button>
+</div></div>
+
+<script>
+const CARDS=[
+{id:'strike',n:'Ember Strike',c:1,t:'atk',a:'🔥',x:'Deal <b>6</b> damage.',fn:s=>dmg('e',6)},
+{id:'heavy',n:'Cinder Slam',c:2,t:'atk',a:'☄️',x:'Deal <b>11</b> damage.',fn:s=>dmg('e',11)},
+{id:'flurry',n:'Twin Sparks',c:2,t:'atk',a:'✨',x:'Deal <b>4</b> damage <b>twice</b>.',fn:s=>{dmg('e',4);dmg('e',4)}},
+{id:'pierce',n:'Ash Piercer',c:2,t:'atk',a:'🗡️',x:'Deal <b>7</b> damage, <b>ignoring shield</b>.',fn:s=>dmg('e',7,true)},
+{id:'shield',n:'Stone Ward',c:1,t:'def',a:'🛡️',x:'Gain <b>8 shield</b>.',fn:s=>{S.p.sh+=8;log('🛡️ You gain 8 shield.')}},
+{id:'bulwark',n:'Iron Bulwark',c:2,t:'def',a:'🏰',x:'Gain <b>14 shield</b>.',fn:s=>{S.p.sh+=14;log('🏰 You gain 14 shield.')}},
+{id:'heal',n:'Warm Hearth',c:2,t:'def',a:'❤️‍🔥',x:'Heal <b>8 HP</b>.',fn:s=>{S.p.hp=Math.min(30,S.p.hp+8);log('❤️‍🔥 You heal 8 HP.');floatNum('playerBox','+8','#7dffa8')}},
+{id:'poison',n:'Venom Draught',c:1,t:'mag',a:'🧪',x:'Apply <b>3 poison</b> (ticks each turn).',fn:s=>{S.e.ps+=3;log('🧪 Ashgore is poisoned (+3).')}},
+{id:'draw',n:'Foresight',c:1,t:'mag',a:'🔮',x:'<b>Draw 2</b> cards.',fn:s=>{draw(2);log('🔮 You draw 2 cards.')}},
+{id:'surge',n:'Mana Surge',c:0,t:'mag',a:'⚡',x:'Gain <b>+2 energy</b> this turn.',fn:s=>{S.energy+=2;log('⚡ +2 energy!')}},
+{id:'gamble',n:'Wild Ember',c:1,t:'mag',a:'🎲',x:'Deal <b>2–12</b> random damage.',fn:s=>dmg('e',2+Math.floor(Math.random()*11))},
+{id:'drain',n:'Soul Siphon',c:3,t:'mag',a:'🌙',x:'Deal <b>8</b>, heal <b>5</b>.',fn:s=>{dmg('e',8);S.p.hp=Math.min(30,S.p.hp+5);log('🌙 You siphon 5 HP.')}},
+];
+const byId=id=>CARDS.find(c=>c.id===id);
+let S,diff=1,busy=false;
+function deck(){const d=[];const mix={strike:4,heavy:2,flurry:2,pierce:2,shield:3,bulwark:1,heal:2,poison:2,draw:2,surge:1,gamble:2,drain:1};
+ for(const k in mix)for(let i=0;i<mix[k];i++)d.push(k);return shuffle(d)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function startGame(d){diff=d;document.getElementById('titleScr').classList.add('hidden');document.getElementById('endScr').classList.add('hidden');
+ S={turn:1,energy:3,maxE:3,hand:[],deck:deck(),discard:[],p:{hp:30,max:30,sh:0,ps:0},e:{hp:45,max:45,sh:0,ps:0},over:false};
+ document.getElementById('log').innerHTML='';log('⚔️ The duel begins! Play cards, then End Turn.');draw(5);render()}
+function draw(n){for(let i=0;i<n;i++){if(!S.deck.length){S.deck=shuffle(S.discard);S.discard=[];if(!S.deck.length)return}
+ if(S.hand.length<7)S.hand.push(S.deck.pop());else S.discard.push(S.deck.pop())}}
+function log(m){const L=document.getElementById('log');const d=document.createElement('div');d.textContent=m;L.appendChild(d);
+ while(L.children.length>3)L.removeChild(L.firstChild)}
+function floatNum(box,txt,col){const b=document.getElementById(box),f=document.createElement('div');f.className='float';f.textContent=txt;f.style.color=col||'#ffdf6b';
+ f.style.left=(b.offsetLeft+40)+'px';f.style.top=(b.offsetTop+6)+'px';document.getElementById('board').appendChild(f);setTimeout(()=>f.remove(),1150)}
+function beep(f){try{const C=beep.c||(beep.c=new(window.AudioContext||window.webkitAudioContext)());const o=C.createOscillator(),g=C.createGain();
+ o.frequency.value=f;g.gain.setValueAtTime(.12,C.currentTime);g.gain.exponentialRampToValueAtTime(.001,C.currentTime+.25);o.connect(g).connect(C.destination);o.start();o.stop(C.currentTime+.25)}catch(e){}}
+function dmg(who,amt,pierce){const t=who==='e'?S.e:S.p;let left=amt;
+ if(!pierce&&t.sh>0){const ab=Math.min(t.sh,left);t.sh-=ab;left-=ab}
+ t.hp-=left;const box=who==='e'?'enemyBox':'playerBox';
+ document.getElementById(box).classList.remove('shake');void document.getElementById(box).offsetWidth;document.getElementById(box).classList.add('shake');
+ floatNum(box,'-'+amt+(pierce?' 🗡️':''),'#ffdf6b');beep(who==='e'?520:180);
+ log(who==='e'?`💥 Ashgore takes ${amt} damage.`:`💥 You take ${amt} damage.`);checkEnd()}
+function play(i){if(busy||S.over)return;const c=byId(S.hand[i]);if(c.c>S.energy){log('⚠️ Not enough energy!');return}
+ S.energy-=c.c;S.hand.splice(i,1);S.discard.push(c.id);log(`🃏 You play ${c.n}.`);c.fn();render()}
+function endTurn(){if(busy||S.over)return;busy=true;render();
+ if(S.e.ps>0){S.e.hp-=S.e.ps;log(`🧪 Poison ticks: Ashgore -${S.e.ps} HP.`);floatNum('enemyBox','-'+S.e.ps,'#a8ff7d');S.e.ps=Math.max(0,S.e.ps-1);if(checkEnd())return}
+ setTimeout(()=>{ // enemy acts
+  const acts=[];const r=Math.random();
+  if(S.e.hp<12&&r<.3){S.e.hp=Math.min(S.e.max,S.e.hp+6);log('👹 Ashgore gnaws a ember-root: +6 HP.')}
+  else if(r<.55){const d=Math.round((5+Math.random()*5)*diff);log('👹 Ashgore swings his cinder club!');dmg('p',d)}
+  else if(r<.75){S.e.sh+=9;log('👹 Ashgore raises a slag shield (+9).')}
+  else if(r<.9){S.p.ps+=2;log('👹 Ashgore spits venom: you are poisoned (+2).')}
+  else{const d=Math.round(13*diff);log('👹 Ashgore unleashes a CRUSHING blow!');dmg('p',d)}
+  if(checkEnd())return;
+  setTimeout(()=>{if(S.p.ps>0){S.p.hp-=S.p.ps;log(`🧪 Poison ticks: you -${S.p.ps} HP.`);S.p.ps=Math.max(0,S.p.ps-1);if(checkEnd())return}
+   S.turn++;S.maxE=Math.min(6,3+Math.floor((S.turn-1)/2));S.energy=S.maxE;S.discard.push(...S.hand);S.hand=[];draw(5);
+   log(`— Turn ${S.turn}: your move (${S.energy} energy).`);busy=false;render()},650);
+ },650)}
+function checkEnd(){if(S.e.hp<=0||S.p.hp<=0){S.over=true;busy=false;const win=S.e.hp<=0;
+ document.getElementById('endEmoji').textContent=win?'🏆':'💀';
+ document.getElementById('endTitle').innerHTML=win?'Victory! 🎉':'Defeated…';
+ document.getElementById('endText').textContent=win?`Ashgore crumbles to ash in ${S.turn} turns. The embers are yours! 🔥`:'The ogre keeps his mountain… this time. Shuffle up and try again!';
+ setTimeout(()=>document.getElementById('endScr').classList.remove('hidden'),700);render();return true}return false}
+function render(){if(!S)return;
+ const set=(f,n,t)=>{document.getElementById(f).style.width=Math.max(0,t.hp/t.max*100)+'%';document.getElementById(n).textContent=Math.max(0,t.hp)+' / '+t.max+' HP'};
+ set('ehpFill','ehpNum',S.e);set('phpFill','phpNum',S.p);
+ document.getElementById('turnPill').textContent='Turn '+S.turn+(diff>1?' · HARD':'');
+ document.getElementById('eStats').innerHTML=`<span class="stat">🛡️ Shield ${S.e.sh}</span><span class="stat">🧪 Poison ${S.e.ps}</span><span class="stat">🎯 Intent: ${S.e.hp<12?'may heal':'attack / shield / venom'}</span>`;
+ document.getElementById('pStats').innerHTML=`<span class="stat">⚡ Energy ${'●'.repeat(S.energy)}${'○'.repeat(Math.max(0,S.maxE-S.energy))} ${S.energy}/${S.maxE}</span><span class="stat">🛡️ Shield ${S.p.sh}</span><span class="stat">🧪 Poison ${S.p.ps}</span>`;
+ document.getElementById('deckInfo').textContent=`Deck ${S.deck.length} · Discard ${S.discard.length} · Hand ${S.hand.length}`;
+ document.getElementById('endTurn').disabled=busy||S.over;
+ document.getElementById('hand').innerHTML=S.hand.map((id,i)=>{const c=byId(id);
+  return `<div class="card ${c.t} ${c.c>S.energy?'cant':''}" style="animation-delay:${i*70}ms" onclick="play(${i})">
+  <div class="cost">${c.c}</div><div class="key">${i+1}</div><div class="cname">${c.n}</div>
+  <div class="art">${c.a}</div><div class="ctext">${c.x}</div><div class="ctype">${c.t==='atk'?'ATTACK':c.t==='def'?'DEFENSE':'ARCANE'}</div></div>`}).join('')}
+document.addEventListener('keydown',e=>{if(!S||S.over)return;
+ if(e.key>='1'&&e.key<='7')play(+e.key-1);if(e.code==='Space'){e.preventDefault();endTurn()}});
+// deterministic screenshot states: #shot=title|battle|victory
+const shot=(location.hash.match(/shot=(\w+)/)||[])[1];
+if(shot==='battle'||shot==='victory'){startGame(1);
+ S.hand=['strike','shield','poison','heavy','draw'];S.energy=3;S.turn=3;S.e.hp=shot==='victory'?0:19;S.e.sh=4;S.e.ps=2;S.p.hp=24;S.p.sh=8;
+ log('💥 Ashgore takes 6 damage.');log('🧪 Poison ticks: Ashgore -2 HP.');log('— Turn 3: your move (3 energy).');render();
+ if(shot==='victory'){S.over=true;document.getElementById('endScr').classList.remove('hidden');
+  document.getElementById('endText').textContent='Ashgore crumbles to ash in 3 turns. The embers are yours! 🔥'}}
+else{S={turn:1,energy:3,maxE:3,hand:[],deck:deck(),discard:[],p:{hp:30,max:30,sh:0,ps:0},e:{hp:45,max:45,sh:0,ps:0},over:false};draw(5);render()}
+</script></body></html>
